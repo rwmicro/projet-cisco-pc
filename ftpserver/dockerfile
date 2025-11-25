@@ -1,0 +1,63 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Installation de vsftpd et outils réseau
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    vsftpd \
+    iputils-ping \
+    net-tools \
+    iproute2 \
+    openssh-server \
+    ftp \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Configuration SSH
+RUN mkdir -p /var/run/sshd
+RUN sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+RUN sed -i 's/.*UsePAM yes/UsePAM no/' /etc/ssh/sshd_config
+RUN echo 'root:root' | chpasswd
+
+# Créer un utilisateur FTP
+RUN useradd -m -s /bin/bash ftpuser && \
+    echo 'ftpuser:ftppass' | chpasswd
+
+# Créer le répertoire FTP avec des fichiers de test
+RUN mkdir -p /home/ftpuser/ftp/upload && \
+    chown -R ftpuser:ftpuser /home/ftpuser/ftp && \
+    chmod -R 755 /home/ftpuser/ftp && \
+    chmod 777 /home/ftpuser/ftp/upload
+
+# Créer quelques fichiers de test
+RUN echo "Bienvenue sur le serveur FTP de la DMZ" > /home/ftpuser/ftp/welcome.txt && \
+    echo "Fichier de test sensible - CONFIDENTIEL" > /home/ftpuser/ftp/data.txt && \
+    chown ftpuser:ftpuser /home/ftpuser/ftp/*.txt
+
+# Configuration vsftpd
+RUN echo "listen=YES\n\
+listen_ipv6=NO\n\
+anonymous_enable=NO\n\
+local_enable=YES\n\
+write_enable=YES\n\
+local_umask=022\n\
+dirmessage_enable=YES\n\
+xferlog_enable=YES\n\
+connect_from_port_20=YES\n\
+xferlog_file=/var/log/vsftpd.log\n\
+xferlog_std_format=YES\n\
+chroot_local_user=YES\n\
+allow_writeable_chroot=YES\n\
+secure_chroot_dir=/var/run/vsftpd/empty\n\
+pam_service_name=vsftpd\n\
+pasv_enable=YES\n\
+pasv_min_port=21100\n\
+pasv_max_port=21110\n\
+userlist_enable=NO" > /etc/vsftpd.conf
+
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 21 21100-21110 22
+
+ENTRYPOINT ["/entrypoint.sh"]

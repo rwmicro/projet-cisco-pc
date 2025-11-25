@@ -1,0 +1,45 @@
+FROM kalilinux/kali-rolling
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Mise à jour et installation des outils de base
+RUN apt-get update && apt-get install -y \
+    kali-linux-headless \
+    nmap \
+    netcat-traditional \
+    hydra \
+    sqlmap \
+    nikto \
+    dirb \
+    wfuzz \
+    metasploit-framework \
+    exploitdb \
+    ftp \
+    curl \
+    wget \
+    iputils-ping \
+    net-tools \
+    iproute2 \
+    dnsutils \
+    tcpdump \
+    wireshark-common \
+    tshark \
+    hping3 \
+    masscan \
+    john \
+    hashcat \
+    openssh-client \
+    smbclient \
+    enum4linux \
+    gobuster \
+    && rm -rf /var/lib/apt/lists/*
+
+# Créer un répertoire de travail
+RUN mkdir -p /root/attacks
+
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+WORKDIR /root/attacks
+
+ENTRYPOINT ["/entrypoint.sh"]

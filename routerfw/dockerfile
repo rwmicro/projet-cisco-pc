@@ -1,0 +1,26 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Installation des outils réseau et d'OpenSSH Server
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    iputils-ping \
+    net-tools \
+    iproute2 \
+    iptables \
+    openssh-server \ 
+    ca-certificates \
+    curl \
+    && rm -r -f /var/lib/apt/lists/*
+
+# Configuration SSH : Préparer l'accès root par mot de passe (pour le TP)
+# NOTE: En production, utilisez des clés SSH !
+RUN mkdir -p /var/run/sshd
+RUN sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+RUN sed -i 's/.*UsePAM yes/UsePAM no/' /etc/ssh/sshd_config
+RUN echo 'root:root' | chpasswd # ⬅️ Définir un mot de passe simple (rootpassword)
+
+# Copie et exécution du script
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]

@@ -1,0 +1,157 @@
+networks:
+
+  wan: 
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 203.0.113.0/24
+
+  lan:
+    driver: bridge 
+    ipam:
+      config:
+        - subnet: 10.0.10.0/24
+
+  internet-interne:
+    driver: bridge 
+    ipam:
+      config:
+        - subnet: 10.0.20.0/24 
+
+  dmz:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.30.0/24
+  
+
+services:
+  router-fw:
+    build:
+      context: ./routerfw
+      network: host
+    privileged: true
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    networks:
+      wan:
+        ipv4_address: 203.0.113.254
+      lan:
+        ipv4_address: 10.0.10.254
+      dmz:
+        ipv4_address: 10.0.30.254
+      internet-interne:
+        ipv4_address: 10.0.20.254
+
+  pc-lan:
+    build:
+      context: ./pclan
+      network: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    environment:
+      GATEWAY: 10.0.10.254
+    networks:
+      lan:
+        ipv4_address: 10.0.10.10
+
+  pc-internet-inside:
+    build:
+      context: ./pcinternetinside
+      network: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    environment:
+      GATEWAY: 10.0.20.254
+    networks:
+      internet-interne:
+        ipv4_address: 10.0.20.10
+  pc-dmz:
+    build:
+      context: ./pcdmz
+      network: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    environment:
+      GATEWAY: 10.0.30.254
+    networks:
+      dmz:
+        ipv4_address: 10.0.30.10
+
+  dvwa:
+    build:
+      context: ./dvwa
+      network: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    environment:
+      GATEWAY: 10.0.30.254
+    networks:
+      dmz:
+        ipv4_address: 10.0.30.20
+
+  ftp-server:
+    build:
+      context: ./ftpserver
+      network: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    environment:
+      GATEWAY: 10.0.30.254
+    networks:
+      dmz:
+        ipv4_address: 10.0.30.30
+
+  apache-server:
+    build:
+      context: ./apacheserver
+      network: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    environment:
+      GATEWAY: 10.0.30.254
+    networks:
+      dmz:
+        ipv4_address: 10.0.30.40
+
+  kali-attacker:
+    build:
+      context: ./kali-attacker
+      network: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    environment:
+      GATEWAY: 10.0.20.254
+    networks:
+      internet-interne:
+        ipv4_address: 10.0.20.20
+

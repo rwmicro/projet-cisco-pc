@@ -1,0 +1,26 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Installation des outils réseau nécessaires (ping, netstat, etc.) et d'OpenSSH Server
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    iputils-ping \
+    net-tools \
+    iproute2 \
+    procps \
+    openssh-server \ 
+    nginx \
+    && rm -r -f /var/lib/apt/lists/*
+
+# Configuration SSH : Autoriser l'accès root par mot de passe
+RUN mkdir -p /var/run/sshd
+RUN sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+RUN sed -i 's/.*UsePAM yes/UsePAM no/' /etc/ssh/sshd_config
+
+# ⚠️ Définir un mot de passe simple pour 'root' (à remplacer par une clé SSH en production)
+RUN echo 'root:root' | chpasswd 
+
+# Copie et exécution du script
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]

@@ -1,0 +1,67 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Installation d'Apache et outils réseau
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    apache2 \
+    php \
+    libapache2-mod-php \
+    iputils-ping \
+    net-tools \
+    iproute2 \
+    openssh-server \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Configuration SSH
+RUN mkdir -p /var/run/sshd
+RUN sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+RUN sed -i 's/.*UsePAM yes/UsePAM no/' /etc/ssh/sshd_config
+RUN echo 'root:root' | chpasswd
+
+# Créer une page web de test
+RUN echo '<!DOCTYPE html>\n\
+<html lang="fr">\n\
+<head>\n\
+    <meta charset="UTF-8">\n\
+    <title>Serveur Apache - DMZ</title>\n\
+    <style>\n\
+        body { font-family: Arial; background: #f0f0f0; padding: 50px; }\n\
+        .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }\n\
+        h1 { color: #D22128; }\n\
+    </style>\n\
+</head>\n\
+<body>\n\
+    <div class="container">\n\
+        <h1>Serveur Apache - DMZ</h1>\n\
+        <p>Bienvenue sur le serveur Apache dans la zone DMZ</p>\n\
+        <p>Adresse IP du serveur: <?php echo $_SERVER["SERVER_ADDR"]; ?></p>\n\
+        <p>Date/Heure: <?php echo date("Y-m-d H:i:s"); ?></p>\n\
+        <hr>\n\
+        <p><a href="info.php">Informations PHP</a></p>\n\
+    </div>\n\
+</body>\n\
+</html>' > /var/www/html/index.php
+
+# Créer une page phpinfo (vulnérabilité intentionnelle pour les tests)
+RUN echo '<?php phpinfo(); ?>' > /var/www/html/info.php
+
+# Créer un fichier sensible pour les tests d'attaque
+RUN echo 'USERNAME=admin\n\
+PASSWORD=SuperSecret123\n\
+DB_HOST=10.0.30.20\n\
+API_KEY=sk-1234567890abcdef' > /var/www/html/.env
+
+# Supprimer la page par défaut
+RUN rm -f /var/www/html/index.html
+
+# Activer mod_php
+RUN a2enmod php8.1
+
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 80 443 22
+
+ENTRYPOINT ["/entrypoint.sh"]
